@@ -29,6 +29,14 @@ export default defineSchema(
     ...authTables,
     ...legacy,
 
+    adminAccess: defineTable({
+      email: v.string(),
+      role: v.union(v.literal("super"), v.literal("admin")),
+      addedBy: v.string(),
+    })
+      .index("by_email", ["email"])
+      .index("by_addedBy", ["addedBy"]),
+
     site: defineTable(m.site),
 
     services: defineTable(m.service).index("by_slug", ["slug"]).index("by_order", ["order"]),

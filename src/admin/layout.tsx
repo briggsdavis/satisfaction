@@ -16,6 +16,7 @@ import {
   Settings,
   Shapes,
   Sun,
+  UserCog,
 } from "lucide-react"
 import { createContext, use, useEffect, useState } from "react"
 import { Link, NavLink, Outlet } from "react-router"
@@ -36,6 +37,8 @@ const NAV = [
   { to: "/admin/faq", label: "FAQ", icon: CircleHelp },
   { to: "/admin/contact", label: "Contact & Footer", icon: Mail },
 ]
+
+const ACCESS_NAV = { to: "/admin/access", label: "Access", icon: UserCog, end: false }
 
 const topLink =
   "flex items-center gap-1.5 text-xs font-bold tracking-[0.2em] text-ink/50 uppercase transition-colors hover:text-ink"
@@ -87,6 +90,8 @@ const Topbar = () => {
 
 export const AdminLayout = () => {
   const unread = useQuery(api.leads.unread) ?? 0
+  const me = useQuery(api.access.me)
+  const nav = me && me.role !== "admin" ? [...NAV, ACCESS_NAV] : NAV
   return (
     <AdminShell>
       <div className="flex h-screen flex-col overflow-hidden">
@@ -94,7 +99,7 @@ export const AdminLayout = () => {
         <div className="flex flex-1 overflow-hidden">
           <aside className="w-56 shrink-0 overflow-y-auto border-r border-ink/15 px-3 py-6">
             <nav className="space-y-0.5">
-              {NAV.map(({ to, label, icon: Icon, end }) => (
+              {nav.map(({ to, label, icon: Icon, end }) => (
                 <NavLink
                   key={to}
                   to={to}
