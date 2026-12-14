@@ -10,6 +10,7 @@
 
 import type * as access from "../access.js";
 import type * as auth from "../auth.js";
+import type * as authCleanup from "../authCleanup.js";
 import type * as faq from "../faq.js";
 import type * as files from "../files.js";
 import type * as http from "../http.js";
@@ -39,6 +40,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   access: typeof access;
   auth: typeof auth;
+  authCleanup: typeof authCleanup;
   faq: typeof faq;
   files: typeof files;
   http: typeof http;

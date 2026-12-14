@@ -7,7 +7,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_FIELDS = 20
 const MAX_LENGTH = 5000
 
-/** Public form endpoint. `fields.website` is a honeypot: filled means bot. */
+/** Public form endpoint. `fields.hp_x7` is a honeypot: filled means likely bot, so the lead is kept but flagged. */
 export const submit = mutation({
   args: {
     kind: leadKind,
@@ -17,8 +17,8 @@ export const submit = mutation({
   },
   returns: v.null(),
   handler: async (ctx, { kind, name, email, fields }) => {
-    const { website, ...rest } = fields
-    if (website) return null
+    const { hp_x7, website, ...rest } = fields
+    if (hp_x7 || website) rest.flagged = "Possible spam (hidden bot-trap field was filled)"
     name = name.trim()
     email = email.trim().toLowerCase()
     const entries = Object.entries(rest)

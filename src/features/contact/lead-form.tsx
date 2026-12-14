@@ -7,9 +7,11 @@ import type { leadKind } from "../../../convex/model"
 /** Off-screen field humans never see; bots fill it and get silently dropped. */
 export const Honeypot = () => (
   <input
-    name="website"
+    name="hp_x7"
     tabIndex={-1}
-    autoComplete="off"
+    autoComplete="one-time-code"
+    data-1p-ignore
+    data-lpignore="true"
     aria-hidden
     className="absolute -left-[9999px] h-px w-px opacity-0"
   />
