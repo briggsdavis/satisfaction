@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values"
-import { mutation } from "./_generated/server"
+import { mutation, type QueryCtx } from "./_generated/server"
 import { adminMutation, adminQuery } from "./lib/auth"
 import { leadKind } from "./model"
 
@@ -7,7 +7,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_FIELDS = 20
 const MAX_LENGTH = 5000
 
-/** Public form endpoint. `fields.hp_x7` is a honeypot: filled means likely bot, so the lead is kept but flagged. */
+/** Public form endpoint. `fields.hp_x7` is a honeypot: filled means likely bot, so the lead goes to spam. */
 export const submit = mutation({
   args: {
     kind: leadKind,
@@ -18,7 +18,7 @@ export const submit = mutation({
   returns: v.null(),
   handler: async (ctx, { kind, name, email, fields }) => {
     const { hp_x7, website, ...rest } = fields
-    if (hp_x7 || website) rest.flagged = "Possible spam (hidden bot-trap field was filled)"
+    const spam = Boolean(hp_x7 || website)
     name = name.trim()
     email = email.trim().toLowerCase()
     const entries = Object.entries(rest)
@@ -38,26 +38,57 @@ export const submit = mutation({
       email,
       fields: Object.fromEntries(entries),
       read: false,
+      spam,
     })
     return null
   },
 })
 
+const LIMIT = 200
+
+const byFolder = async (ctx: QueryCtx, spam: boolean, read?: boolean) => {
+  const values = spam ? [true] : [false, undefined]
+  const groups = await Promise.all(
+    values.map((value) =>
+      ctx.db
+        .query("leads")
+        .withIndex("by_spam_and_read", (q) =>
+          read === undefined ? q.eq("spam", value) : q.eq("spam", value).eq("read", read),
+        )
+        .order("desc")
+        .take(LIMIT),
+    ),
+  )
+  return groups
+    .flat()
+    .sort((a, b) => b._creationTime - a._creationTime)
+    .slice(0, LIMIT)
+}
+
 export const list = adminQuery({
-  args: {},
-  handler: async (ctx) => await ctx.db.query("leads").order("desc").take(200),
+  args: { spam: v.boolean() },
+  handler: async (ctx, { spam }) => await byFolder(ctx, spam),
 })
 
 export const unread = adminQuery({
   args: {},
   returns: v.number(),
-  handler: async (ctx) =>
-    (
-      await ctx.db
-        .query("leads")
-        .withIndex("by_read", (q) => q.eq("read", false))
-        .take(100)
-    ).length,
+  handler: async (ctx) => (await byFolder(ctx, false, false)).length,
+})
+
+export const spamCount = adminQuery({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => (await byFolder(ctx, true)).length,
+})
+
+export const setSpam = adminMutation({
+  args: { id: v.id("leads"), spam: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { id, spam }) => {
+    await ctx.db.patch("leads", id, { spam })
+    return null
+  },
 })
 
 export const setRead = adminMutation({

@@ -55,7 +55,7 @@ export default defineSchema(
 
     faqItems: defineTable(m.faqItem).index("by_sectionId_and_order", ["sectionId", "order"]),
 
-    leads: defineTable(m.lead).index("by_read", ["read"]),
+    leads: defineTable(m.lead).index("by_spam_and_read", ["spam", "read"]),
   },
   { schemaValidation },
 )

@@ -178,4 +178,5 @@ export const lead = v.object({
   email: v.string(),
   fields: v.record(v.string(), v.string()),
   read: v.boolean(),
+  spam: v.optional(v.boolean()),
 })
